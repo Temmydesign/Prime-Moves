@@ -1,0 +1,6 @@
+{
+  "name": "PrimeMoves Swift Delivery",
+  "description": "Fast, reliable Lagos logistics and online delivery booking platform for Primemoves Swift Delivery Limited with instant price estimates, Google Maps routing, promotional packages, and an admin operations dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

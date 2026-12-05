@@ -1,0 +1,340 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Hardened Global Primitives
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isStringInRange(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isNumberInRange(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'temmypes@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'bookingRef', 'customerName', 'customerPhone', 'customerEmail',
+          'pickupAddress', 'dropoffAddress', 'pickupZone', 'dropoffZone',
+          'serviceType', 'packageType', 'packageDescription', 'preferredDate',
+          'distanceKm', 'durationMins', 'estimatedPriceNgn', 'confirmationChannel',
+          'status', 'riderNote', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'bookingRef', 'customerName', 'customerPhone', 'customerEmail',
+          'pickupAddress', 'dropoffAddress', 'pickupZone', 'dropoffZone',
+          'serviceType', 'packageType', 'packageDescription', 'preferredDate',
+          'distanceKm', 'durationMins', 'estimatedPriceNgn', 'confirmationChannel',
+          'status', 'riderNote', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && isStringInRange(data.bookingRef, 4, 32)
+        && data.bookingRef.matches('^[A-Z0-9\\-]+$')
+        && isStringInRange(data.customerName, 2, 100)
+        && isStringInRange(data.customerPhone, 7, 25)
+        && isStringInRange(data.customerEmail, 0, 120)
+        && isStringInRange(data.pickupAddress, 5, 250)
+        && isStringInRange(data.dropoffAddress, 5, 250)
+        && isStringInRange(data.pickupZone, 2, 80)
+        && isStringInRange(data.dropoffZone, 2, 80)
+        && data.serviceType in ['same-day', 'express', 'corporate', 'ecommerce', 'bulk']
+        && data.packageType in ['documents', 'parcel', 'fashion', 'food', 'electronics', 'bulk-cartons']
+        && isStringInRange(data.packageDescription, 3, 400)
+        && isStringInRange(data.preferredDate, 4, 30)
+        && isNumberInRange(data.distanceKm, 0, 250)
+        && isNumberInRange(data.durationMins, 0, 600)
+        && isNumberInRange(data.estimatedPriceNgn, 500, 10000000)
+        && data.confirmationChannel in ['whatsapp', 'email', 'both']
+        && data.status in ['pending', 'confirmed', 'assigned', 'in-transit', 'delivered', 'cancelled']
+        && isStringInRange(data.riderNote, 0, 300)
+        && isStringInRange(data.createdByUid, 0, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookingCreatorIdentity(data) {
+      return (isVerified() && data.createdByUid == request.auth.uid) ||
+             (!isSignedIn() && data.createdByUid == '');
+    }
+
+    function isValidPricingPackage(data) {
+      return data.keys().hasAll([
+          'name', 'slug', 'category', 'basePriceNgn', 'pricePerKmNgn',
+          'deliveryWindow', 'summary', 'targetAudience', 'isFeatured',
+          'isActive', 'sortOrder', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'slug', 'category', 'basePriceNgn', 'pricePerKmNgn',
+          'deliveryWindow', 'summary', 'targetAudience', 'isFeatured',
+          'isActive', 'sortOrder', 'updatedAt'
+        ])
+        && isStringInRange(data.name, 2, 80)
+        && isStringInRange(data.slug, 2, 40)
+        && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.category in ['standard', 'bundle', 'corporate']
+        && isNumberInRange(data.basePriceNgn, 0, 10000000)
+        && isNumberInRange(data.pricePerKmNgn, 0, 50000)
+        && isStringInRange(data.deliveryWindow, 2, 80)
+        && isStringInRange(data.summary, 5, 240)
+        && isStringInRange(data.targetAudience, 2, 100)
+        && data.isFeatured is bool
+        && data.isActive is bool
+        && isNumberInRange(data.sortOrder, 0, 100)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPromotion(data) {
+      return data.keys().hasAll([
+          'title', 'subtitle', 'priceNgn', 'deliveriesIncluded',
+          'savingsLabel', 'ctaLabel', 'whatsappMessage', 'isActive',
+          'isHeroFeatured', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'subtitle', 'priceNgn', 'deliveriesIncluded',
+          'savingsLabel', 'ctaLabel', 'whatsappMessage', 'isActive',
+          'isHeroFeatured', 'updatedAt'
+        ])
+        && isStringInRange(data.title, 3, 100)
+        && isStringInRange(data.subtitle, 3, 220)
+        && isNumberInRange(data.priceNgn, 0, 10000000)
+        && isNumberInRange(data.deliveriesIncluded, 1, 500)
+        && isStringInRange(data.savingsLabel, 0, 80)
+        && isStringInRange(data.ctaLabel, 2, 60)
+        && isStringInRange(data.whatsappMessage, 5, 300)
+        && data.isActive is bool
+        && data.isHeroFeatured is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteContent(data) {
+      return data.keys().hasAll([
+          'heroHeadline', 'heroSubheadline', 'aboutIntro', 'missionStatement',
+          'visionStatement', 'whatsappNumber', 'phoneDisplay', 'contactEmail',
+          'officeAddress', 'instagramHandle', 'twitterHandle', 'facebookHandle',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'heroHeadline', 'heroSubheadline', 'aboutIntro', 'missionStatement',
+          'visionStatement', 'whatsappNumber', 'phoneDisplay', 'contactEmail',
+          'officeAddress', 'instagramHandle', 'twitterHandle', 'facebookHandle',
+          'updatedAt'
+        ])
+        && isStringInRange(data.heroHeadline, 5, 140)
+        && isStringInRange(data.heroSubheadline, 10, 320)
+        && isStringInRange(data.aboutIntro, 10, 600)
+        && isStringInRange(data.missionStatement, 10, 400)
+        && isStringInRange(data.visionStatement, 10, 400)
+        && isStringInRange(data.whatsappNumber, 7, 25)
+        && isStringInRange(data.phoneDisplay, 7, 30)
+        && isStringInRange(data.contactEmail, 5, 120)
+        && isStringInRange(data.officeAddress, 5, 200)
+        && isStringInRange(data.instagramHandle, 0, 80)
+        && isStringInRange(data.twitterHandle, 0, 80)
+        && isStringInRange(data.facebookHandle, 0, 80)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomerRecord(data) {
+      return data.keys().hasAll([
+          'fullName', 'phone', 'email', 'businessName', 'segment',
+          'defaultPickupAddress', 'activeBundleCredits', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'fullName', 'phone', 'email', 'businessName', 'segment',
+          'defaultPickupAddress', 'activeBundleCredits', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && isStringInRange(data.fullName, 2, 100)
+        && isStringInRange(data.phone, 7, 25)
+        && isStringInRange(data.email, 0, 120)
+        && isStringInRange(data.businessName, 0, 120)
+        && data.segment in ['online-vendor', 'fashion', 'ecommerce', 'restaurant', 'corporate', 'individual']
+        && isStringInRange(data.defaultPickupAddress, 0, 250)
+        && isNumberInRange(data.activeBundleCredits, 0, 500)
+        && isStringInRange(data.notes, 0, 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data) {
+      return data.keys().hasAll(['email', 'displayName', 'createdAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'createdAt'])
+        && isStringInRange(data.email, 5, 120)
+        && isStringInRange(data.displayName, 2, 100)
+        && data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Match Blocks (Exhaustive across firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+
+    // 1. Delivery Bookings (PII isolated to Admins & authenticated creators)
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isVerified() && (
+        isAdmin() || (existing().createdByUid != '' && existing().createdByUid == request.auth.uid)
+      );
+
+      allow list: if isVerified() && (
+        isAdmin() || (resource.data.createdByUid != '' && resource.data.createdByUid == request.auth.uid)
+      );
+
+      allow create: if isValidId(bookingId)
+        && isValidBooking(incoming())
+        && isValidBookingCreatorIdentity(incoming())
+        && incoming().status == 'pending'
+        && incoming().riderNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().bookingRef == existing().bookingRef
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'riderNote', 'estimatedPriceNgn', 'preferredDate', 'updatedAt'
+          ])) ||
+          (isVerified()
+            && existing().createdByUid != ''
+            && existing().createdByUid == request.auth.uid
+            && existing().status == 'pending'
+            && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    // 2. Pricing Packages
+    match /pricingPackages/{packageId} {
+      allow get: if isValidId(packageId);
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if isValidId(packageId)
+        && isValidPricingPackage(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(packageId)
+        && isValidPricingPackage(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'slug', 'category', 'basePriceNgn', 'pricePerKmNgn',
+          'deliveryWindow', 'summary', 'targetAudience', 'isFeatured',
+          'isActive', 'sortOrder', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(packageId) && isAdmin();
+    }
+
+    // 3. Promotional Offers
+    match /promotions/{promoId} {
+      allow get: if isValidId(promoId);
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if isValidId(promoId)
+        && isValidPromotion(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(promoId)
+        && isValidPromotion(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'subtitle', 'priceNgn', 'deliveriesIncluded',
+          'savingsLabel', 'ctaLabel', 'whatsappMessage', 'isActive',
+          'isHeroFeatured', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(promoId) && isAdmin();
+    }
+
+    // 4. Site Content & Contact Settings
+    match /siteContent/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if false;
+      allow create: if isValidId(docId)
+        && isValidSiteContent(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(docId)
+        && isValidSiteContent(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'heroHeadline', 'heroSubheadline', 'aboutIntro', 'missionStatement',
+          'visionStatement', 'whatsappNumber', 'phoneDisplay', 'contactEmail',
+          'officeAddress', 'instagramHandle', 'twitterHandle', 'facebookHandle',
+          'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // 5. Customer Directory CRM (PII — Strictly Admin Only)
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(customerId)
+        && isValidCustomerRecord(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(customerId)
+        && isValidCustomerRecord(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'phone', 'email', 'businessName', 'segment',
+          'defaultPickupAddress', 'activeBundleCredits', 'notes', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(customerId) && isAdmin();
+    }
+
+    // 6. Admins RBAC Registry
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isVerified() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isValidAdminMember(incoming())
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+  }
+}

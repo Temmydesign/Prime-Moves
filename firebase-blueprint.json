@@ -1,0 +1,457 @@
+{
+  "entities": {
+    "Booking": {
+      "title": "Delivery Booking",
+      "description": "An online delivery booking order submitted by a customer across Lagos.",
+      "type": "object",
+      "properties": {
+        "bookingRef": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Human-readable booking reference code (e.g., PM-2026-4821)."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 25
+        },
+        "customerEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "pickupAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 250
+        },
+        "dropoffAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 250
+        },
+        "pickupZone": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "dropoffZone": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": ["same-day", "express", "corporate", "ecommerce", "bulk"]
+        },
+        "packageType": {
+          "type": "string",
+          "enum": ["documents", "parcel", "fashion", "food", "electronics", "bulk-cartons"]
+        },
+        "packageDescription": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 400
+        },
+        "preferredDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "distanceKm": {
+          "type": "number"
+        },
+        "durationMins": {
+          "type": "number"
+        },
+        "estimatedPriceNgn": {
+          "type": "number"
+        },
+        "confirmationChannel": {
+          "type": "string",
+          "enum": ["whatsapp", "email", "both"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "assigned", "in-transit", "delivered", "cancelled"]
+        },
+        "riderNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "bookingRef",
+        "customerName",
+        "customerPhone",
+        "customerEmail",
+        "pickupAddress",
+        "dropoffAddress",
+        "pickupZone",
+        "dropoffZone",
+        "serviceType",
+        "packageType",
+        "packageDescription",
+        "preferredDate",
+        "distanceKm",
+        "durationMins",
+        "estimatedPriceNgn",
+        "confirmationChannel",
+        "status",
+        "riderNote",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PricingPackage": {
+      "title": "Pricing Package",
+      "description": "Service tier pricing rules and display details managed by admins.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["standard", "bundle", "corporate"]
+        },
+        "basePriceNgn": {
+          "type": "number"
+        },
+        "pricePerKmNgn": {
+          "type": "number"
+        },
+        "deliveryWindow": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 240
+        },
+        "targetAudience": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "isFeatured": {
+          "type": "boolean"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "slug",
+        "category",
+        "basePriceNgn",
+        "pricePerKmNgn",
+        "deliveryWindow",
+        "summary",
+        "targetAudience",
+        "isFeatured",
+        "isActive",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "Promotion": {
+      "title": "Promotional Offer",
+      "description": "Promotional delivery packages such as ₦70,000 for 10 Deliveries.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 220
+        },
+        "priceNgn": {
+          "type": "number"
+        },
+        "deliveriesIncluded": {
+          "type": "number"
+        },
+        "savingsLabel": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "ctaLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "whatsappMessage": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "isHeroFeatured": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "subtitle",
+        "priceNgn",
+        "deliveriesIncluded",
+        "savingsLabel",
+        "ctaLabel",
+        "whatsappMessage",
+        "isActive",
+        "isHeroFeatured",
+        "updatedAt"
+      ]
+    },
+    "SiteContent": {
+      "title": "Website Content & Contact Settings",
+      "description": "Editable public copy, mission/vision, and official contact channels.",
+      "type": "object",
+      "properties": {
+        "heroHeadline": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 140
+        },
+        "heroSubheadline": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 320
+        },
+        "aboutIntro": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "missionStatement": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "visionStatement": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 25
+        },
+        "phoneDisplay": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 30
+        },
+        "contactEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "officeAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 200
+        },
+        "instagramHandle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "twitterHandle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "facebookHandle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "heroHeadline",
+        "heroSubheadline",
+        "aboutIntro",
+        "missionStatement",
+        "visionStatement",
+        "whatsappNumber",
+        "phoneDisplay",
+        "contactEmail",
+        "officeAddress",
+        "instagramHandle",
+        "twitterHandle",
+        "facebookHandle",
+        "updatedAt"
+      ]
+    },
+    "CustomerRecord": {
+      "title": "Customer Profile",
+      "description": "Admin-managed CRM record for recurring Lagos vendors, corporate accounts, and bundle subscribers.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 25
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "businessName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "segment": {
+          "type": "string",
+          "enum": ["online-vendor", "fashion", "ecommerce", "restaurant", "corporate", "individual"]
+        },
+        "defaultPickupAddress": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 250
+        },
+        "activeBundleCredits": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "fullName",
+        "phone",
+        "email",
+        "businessName",
+        "segment",
+        "defaultPickupAddress",
+        "activeBundleCredits",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "Admin Member",
+      "description": "Authorized company administrator document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "displayName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Delivery booking orders submitted online; PII-protected for admins and authenticated order owners."
+    },
+    "/pricingPackages/{packageId}": {
+      "schema": { "$ref": "#/entities/PricingPackage" },
+      "description": "Publicly readable delivery pricing tiers managed exclusively by company administrators."
+    },
+    "/promotions/{promoId}": {
+      "schema": { "$ref": "#/entities/Promotion" },
+      "description": "Publicly readable promotional offers (including ₦70,000 for 10 Deliveries) managed by administrators."
+    },
+    "/siteContent/{docId}": {
+      "schema": { "$ref": "#/entities/SiteContent" },
+      "description": "Publicly readable website copy, mission/vision, and contact information managed by administrators."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerRecord" },
+      "description": "Admin-only customer CRM directory containing business contacts and active delivery bundle credits."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Trusted RBAC collection identifying authorized PrimeMoves administrators."
+    }
+  }
+}
